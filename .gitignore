@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.env*
+*.log
+*.pid
+*.sqlite*
+*.db*
+data/
+selection/
+model/backbone/
+model/demo/
+model/samples/
+model/*.csv*
+*.npy
+*.pth
+tests/*.png

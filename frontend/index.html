@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工业图像异常检测与智能复核系统 V4.0</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 左侧导航 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">检</div>
+        <div class="brand-text">
+          <div class="brand-name">工业质检系统</div>
+          <div class="brand-sub">异常检测与智能复核 V4.0</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#workbench" class="nav-item active" data-page="workbench">
+          <span class="nav-icon">▣</span>检测工作台
+        </a>
+        <a href="#review" class="nav-item" data-page="review">
+          <span class="nav-icon">◉</span>结果复核
+        </a>
+        <a href="#history" class="nav-item" data-page="history">
+          <span class="nav-icon">▤</span>批次与历史
+        </a>
+        <a href="#experiment" class="nav-item" data-page="experiment">
+          <span class="nav-icon">∿</span>模型与实验
+        </a>
+        <a href="#model" class="nav-item" data-page="model">
+          <span class="nav-icon">⚙</span>运行状态
+        </a>
+      </nav>
+      <div class="sidebar-foot">
+        <a href="#help" class="nav-sub" data-page="help">使用说明</a>
+        <div class="version">V4.0.0</div>
+      </div>
+    </aside>
+
+    <!-- 主区域 -->
+    <div class="main">
+      <!-- 顶栏 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="page-title">检测工作台</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="model-chip" id="model-chip">
+            <span class="dot"></span>
+            <span id="model-chip-text">模型未加载</span>
+          </div>
+          <div class="device-chip" id="device-chip">设备：—</div>
+        </div>
+      </header>
+
+      <!-- 页面容器 -->
+      <div class="content">
+        <!-- 检测工作台 -->
+        <section class="page active" id="page-workbench">
+          <!-- 一键体验卡片 -->
+          <div class="quick-actions">
+            <div class="qa-card qa-single" id="qa-single">
+              <div class="qa-icon">▣</div>
+              <div class="qa-title">检测示例图片</div>
+              <div class="qa-desc">单张孔洞缺陷示例，自动建批、真实推理并进入结果</div>
+              <div class="qa-btn" id="qa-single-btn">一键体验</div>
+            </div>
+            <div class="qa-card qa-batch" id="qa-batch">
+              <div class="qa-icon">▤</div>
+              <div class="qa-title">批量检测 10 张示例</div>
+              <div class="qa-desc">含正常与缺陷样本，完成后按分数降序进入复核</div>
+              <div class="qa-btn" id="qa-batch-btn">一键批量</div>
+            </div>
+            <div class="qa-card qa-upload" id="qa-upload">
+              <div class="qa-icon">⇪</div>
+              <div class="qa-title">上传本地图片</div>
+              <div class="qa-desc">自选图片新建批次检测，可拖入多张（每批 ≤50）</div>
+              <div class="qa-btn" id="qa-upload-btn">选择图片</div>
+            </div>
+          </div>
+
+          <div class="workbench-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h2>批次与上传</h2>
+              </div>
+              <div class="panel-body">
+                <div class="form-row">
+                  <label>批次号（可选，留空自动生成）</label>
+                  <input type="text" id="batch-no" placeholder="例如 B001">
+                </div>
+                <div class="form-row">
+                  <label>工件号（可选，批量时按顺序自增）</label>
+                  <input type="text" id="work-no" placeholder="例如 A120-001">
+                </div>
+                <div class="form-row">
+                  <label>产品/工位</label>
+                  <div class="product-fixed" id="product-fixed">M²AD Bird · view120（固定）</div>
+                </div>
+                <div class="form-row form-note" id="calib-note">
+                  当前模型<b>未校准</b>，检测结果仅作辅助复核，不构成放行依据。
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" id="btn-create-batch">新建批次</button>
+                  <button class="btn btn-ghost" id="btn-load-samples">载入10张示例</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <h2>上传图片</h2>
+                <span class="hint" id="upload-hint">支持拖入，每批最多 50 张</span>
+              </div>
+              <div class="panel-body">
+                <div class="dropzone" id="dropzone">
+                  <div class="dropzone-icon">⇪</div>
+                  <div class="dropzone-text">拖入图片，或点击选择</div>
+                  <div class="dropzone-sub">PNG / JPEG / WebP，单张 ≤10MB、≤1600万像素</div>
+                  <input type="file" id="file-input" multiple accept="image/png,image/jpeg,image/webp" hidden>
+                </div>
+                <div class="queue-list" id="queue-list"></div>
+                <div class="form-actions">
+                  <button class="btn btn-primary" id="btn-start-detect">开始检测</button>
+                  <button class="btn btn-warn" id="btn-cancel">撤销排队</button>
+                </div>
+                <div class="detect-progress" id="detect-progress" hidden>
+                  <div class="detect-progress-bar"><div class="detect-progress-fill" id="detect-progress-fill"></div></div>
+                  <div class="detect-progress-text" id="detect-progress-text">检测中…</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 首页统计与最近批次 -->
+          <div class="home-dashboard">
+            <div class="panel">
+              <div class="panel-head"><h2>检测统计</h2></div>
+              <div class="panel-body">
+                <div class="stats-row" id="home-stats-row"></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h2>最近批次</h2>
+                <button class="link-btn" id="btn-goto-history">查看全部 →</button>
+              </div>
+              <div class="panel-body">
+                <div class="recent-batch-list" id="recent-batch-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 结果复核 -->
+        <section class="page" id="page-review">
+          <div class="review-layout">
+            <div class="review-sidebar">
+              <div class="review-sidebar-head">
+                <div class="review-back" id="btn-back-workbench">← 返回</div>
+                <h2 id="review-batch-title">批次</h2>
+              </div>
+              <div class="review-filter">
+                <select id="filter-status">
+                  <option value="all">全部状态</option>
+                  <option value="pending">待复核</option>
+                  <option value="normal">正常</option>
+                  <option value="abnormal">异常</option>
+                  <option value="reshoot">待复拍</option>
+                </select>
+                <select id="filter-sort">
+                  <option value="score_desc">按 ICLRA 分数降序</option>
+                  <option value="score_asc">按 ICLRA 分数升序</option>
+                  <option value="name">按文件名</option>
+                </select>
+              </div>
+              <div class="review-list" id="review-list"></div>
+              <div class="review-sidebar-foot" id="review-sidebar-foot">
+                <div class="review-count" id="review-count"></div>
+                <button class="btn btn-sm" id="btn-export-csv">导出 CSV</button>
+                <button class="btn btn-sm" id="btn-export-json">导出 JSON</button>
+              </div>
+            </div>
+            <div class="review-main">
+              <div class="review-empty" id="review-empty">
+                <div class="review-empty-icon">◉</div>
+                <div>从左侧列表选择图片进行复核</div>
+              </div>
+              <div class="review-viewer" id="review-viewer" hidden>
+                <div class="viewer-scroll">
+                  <div class="viewer-toolbar">
+                    <button class="btn btn-sm" id="btn-prev">上一张</button>
+                    <button class="btn btn-sm" id="btn-next">下一张</button>
+                    <button class="btn btn-sm" id="btn-skip">跳过</button>
+                    <span class="sep"></span>
+                    <label class="toggle-label">提亮预览
+                      <input type="checkbox" id="btn-brighten">
+                    </label>
+                    <button class="btn btn-sm" id="btn-toggle-original">隐藏叠加</button>
+                    <span class="toolbar-spacer"></span>
+                    <div class="zoom-controls">
+                      <button class="btn btn-sm btn-zoom" id="btn-zoom-out" title="缩小">−</button>
+                      <button class="btn btn-sm btn-zoom" id="btn-zoom-fit" title="适应窗口">适应</button>
+                      <button class="btn btn-sm btn-zoom" id="btn-zoom-in" title="放大">+</button>
+                      <span class="zoom-level" id="zoom-level">100%</span>
+                    </div>
+                  </div>
+                  <div class="viewer-canvas-wrap">
+                    <div class="viewer-canvas" id="viewer-canvas">
+                      <img id="viewer-img" src="" alt="原图预览" draggable="false">
+                      <img id="viewer-overlay-img" src="" alt="叠加图" draggable="false" hidden>
+                      <!-- 峰值标记图层（独立于图片，随缩放拖拽同步） -->
+                      <div class="peak-marker" id="peak-marker" hidden>
+                        <div class="peak-box"></div>
+                        <div class="peak-cross-h"></div>
+                        <div class="peak-cross-v"></div>
+                      </div>
+                    </div>
+                    <!-- 色标图例（画布外独立渲染，不占图像坐标） -->
+                    <div class="colorbar" id="colorbar" hidden>
+                      <div class="colorbar-bar"></div>
+                      <div class="colorbar-tick colorbar-max" id="colorbar-max">0.0000</div>
+                      <div class="colorbar-tick colorbar-min">0.0000</div>
+                      <div class="colorbar-label">响应值</div>
+                    </div>
+                  </div>
+                  <div class="viewer-opacity">
+                    <label>叠加透明度</label>
+                    <input type="range" id="opacity-slider" min="0" max="100" value="50">
+                  </div>
+                  <div class="viewer-meta">
+                    <div class="meta-block">
+                      <div class="meta-label">工件编号</div>
+                      <div class="meta-value" id="meta-work-no">—</div>
+                    </div>
+                    <div class="meta-block">
+                      <div class="meta-label">文件名</div>
+                      <div class="meta-value meta-filename" id="meta-filename">—</div>
+                    </div>
+                    <div class="meta-block">
+                      <div class="meta-label">检测状态</div>
+                      <div class="meta-value" id="meta-detect-status">—</div>
+                    </div>
+                    <div class="meta-block">
+                      <div class="meta-label">F0 得分</div>
+                      <div class="meta-value" id="meta-f0">—</div>
+                    </div>
+                    <div class="meta-block">
+                      <div class="meta-label">ICLRA 得分</div>
+                      <div class="meta-value" id="meta-iclra">—</div>
+                    </div>
+                    <div class="meta-block">
+                      <div class="meta-label">批内排名</div>
+                      <div class="meta-value" id="meta-rank">—</div>
+                    </div>
+                    <div class="meta-block">
+                      <div class="meta-label">耗时</div>
+                      <div class="meta-value" id="meta-time">—</div>
+                    </div>
+                    <div class="meta-block meta-block-wide">
+                      <div class="meta-label">最高响应位置</div>
+                      <div class="meta-value" id="meta-peak">—</div>
+                      <div class="meta-sub" id="meta-peak-detail">—</div>
+                    </div>
+                  </div>
+                  <div class="viewer-explain" id="viewer-explain">
+                    提示：分数越高越值得优先复查，分数<b>不是</b>缺陷概率；热力图为局部响应，不代表精确缺陷边界。
+                  </div>
+                  <div class="viewer-f0" id="f0-panel">
+                    <details>
+                      <summary>F0 对比（可展开，与 ICLRA 共用 0~max 色标）</summary>
+                      <div class="f0-body">
+                        <img id="f0-overlay-img" src="" alt="F0 叠加图">
+                        <div class="f0-score">F0 得分：<span id="f0-score-value">—</span></div>
+                      </div>
+                    </details>
+                  </div>
+                </div>
+                <div class="viewer-review" id="viewer-review-bar">
+                  <div class="review-buttons">
+                    <button class="btn btn-ok" data-review="normal">正常</button>
+                    <button class="btn btn-danger" data-review="abnormal">异常</button>
+                    <button class="btn btn-warn2" data-review="reshoot">待复拍</button>
+                  </div>
+                  <input type="text" id="review-note" placeholder="备注（可选）" class="note-input">
+                  <button class="btn btn-primary" id="btn-save-next">保存并下一张</button>
+                  <span class="save-hint" id="save-hint"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 批次与历史 -->
+        <section class="page" id="page-history">
+          <div class="panel full">
+            <div class="panel-head">
+              <h2>批次与历史</h2>
+              <div class="history-search">
+                <input type="text" id="history-search" placeholder="按批次号 / 工件号检索">
+              </div>
+            </div>
+            <div class="panel-body">
+              <div class="stats-row" id="stats-row"></div>
+              <table class="data-table" id="history-table">
+                <thead>
+                  <tr>
+                    <th>批次号</th><th>产品</th><th>图片数</th><th>成功</th><th>失败</th>
+                    <th>待复核</th><th>异常</th><th>创建时间</th><th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 模型与实验 -->
+        <section class="page" id="page-experiment">
+          <div class="exp-tabs" id="exp-tabs">
+            <button class="exp-tab active" data-tab="principle">模型原理</button>
+            <button class="exp-tab" data-tab="training">训练过程</button>
+            <button class="exp-tab" data-tab="selection">验证集选优</button>
+            <button class="exp-tab" data-tab="test">测试集评估</button>
+            <button class="exp-tab" data-tab="ablation">消融与外部验证</button>
+          </div>
+
+          <div class="exp-panel active" id="exp-principle">
+            <div class="panel full">
+              <div class="panel-head"><h2>模型原理</h2></div>
+              <div class="panel-body exp-body" id="exp-principle-body"></div>
+            </div>
+          </div>
+
+          <div class="exp-panel" id="exp-training">
+            <div class="panel full">
+              <div class="panel-head"><h2>训练过程 · 损失曲线与早停</h2></div>
+              <div class="panel-body exp-body">
+                <div class="exp-desc" id="exp-training-desc"></div>
+                <div class="chart-box" id="exp-training-chart"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="exp-panel" id="exp-selection">
+            <div class="panel full">
+              <div class="panel-head"><h2>验证集选优 · β 选择</h2></div>
+              <div class="panel-body exp-body">
+                <div class="exp-desc" id="exp-selection-desc"></div>
+                <div class="chart-box" id="exp-selection-chart"></div>
+                <div class="chart-box" id="exp-selection-history-chart"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="exp-panel" id="exp-test">
+            <div class="panel full">
+              <div class="panel-head"><h2>测试集性能评估</h2></div>
+              <div class="panel-body exp-body" id="exp-test-body"></div>
+            </div>
+          </div>
+
+          <div class="exp-panel" id="exp-ablation">
+            <div class="panel full">
+              <div class="panel-head"><h2>消融实验与外部验证</h2></div>
+              <div class="panel-body exp-body">
+                <div class="exp-desc" id="exp-ablation-desc"></div>
+                <div class="chart-box" id="exp-ablation-chart"></div>
+                <div class="panel full" style="margin-top:18px;">
+                  <div class="panel-head"><h2>M²AD 归档性能（离线实验，非实时推理）</h2></div>
+                  <div class="panel-body">
+                    <div class="exp-desc" id="exp-archive-macro"></div>
+                    <div class="chart-box" id="exp-archive-chart"></div>
+                    <div class="exp-table-wrap">
+                      <table class="data-table" id="exp-archive-table">
+                        <thead><tr><th>类别</th><th>分组</th><th>F0 AUROC</th><th>ICLRA AUROC</th><th>ΔAUROC</th><th>样本数</th></tr></thead>
+                        <tbody id="exp-archive-tbody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 运行状态 -->
+        <section class="page" id="page-model">
+          <div class="panel full">
+            <div class="panel-head"><h2>模型与运行状态</h2></div>
+            <div class="panel-body">
+              <div class="status-grid" id="status-grid"></div>
+              <div class="model-warning" id="model-warning"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 使用说明 -->
+        <section class="page" id="page-help">
+          <div class="panel full">
+            <div class="panel-head"><h2>使用说明</h2></div>
+            <div class="panel-body exp-body" id="help-body"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

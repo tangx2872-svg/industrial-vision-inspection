@@ -1,0 +1,13 @@
+# 工业图像异常检测与智能复核系统 V4.1 依赖
+# 建议使用独立环境（Python 3.11）安装：
+#   python -m pip install -r requirements.txt
+# 说明：模型推理依赖 PyTorch（CUDA 可选）；若无 GPU，可用 CPU 版 torch。
+# 后端基于 Starlette + 标准库 sqlite3，前端零第三方依赖。
+
+torch==2.11.0
+torchvision==0.26.0
+numpy==2.4.6
+Pillow==12.3.0
+starlette==1.10.0
+uvicorn==0.57.0
+python-multipart==0.0.34

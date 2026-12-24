@@ -1,0 +1,28 @@
+{
+  "app": {
+    "name": "工业图像异常检测与智能复核系统",
+    "version": "4.1.0",
+    "host": "127.0.0.1",
+    "port": 8797
+  },
+  "model_root": "model",
+  "experiment_root": "selection",
+  "active_product": {
+    "product_id": "M2AD_Bird",
+    "product_name": "M²AD Bird 演示模型",
+    "view": "view120",
+    "beta": 0.1,
+    "description": "固定视角 view120 的 Bird 产品异常检测演示模型，未校准阈值，仅辅助复核。",
+    "calibrated": false
+  },
+  "inference": {
+    "device": "auto",
+    "max_image_bytes": 10485760,
+    "max_pixels": 16000000,
+    "queue_size": 1
+  },
+  "storage": {
+    "data_dir": "data",
+    "max_images_per_batch": 50
+  }
+}
